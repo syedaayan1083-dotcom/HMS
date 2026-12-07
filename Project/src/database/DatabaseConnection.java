@@ -91,8 +91,7 @@ public class DatabaseConnection {
 
             String user = getConfig(env, "DB_USER");
 
-            // PASSWORD
-            String password = "Kpopfan2$";
+            String password = getConfig(env, "DB_PASSWORD");
 
             Connection connection =
                 DriverManager.getConnection(
