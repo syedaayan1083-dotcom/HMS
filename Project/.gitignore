@@ -1,0 +1,11 @@
+
+# Private environment configuration
+.env
+Project/.env
+**/.env
+
+# Java compiled files
+*.class
+
+# VS Code workspace settings
+.vscode/

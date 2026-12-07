@@ -1,42 +1,119 @@
+
 package database;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+
 public class DatabaseConnection {
+
+    private static Map<String, String> loadEnvFile()
+            throws IOException {
+
+        Map<String, String> env = new HashMap<>();
+
+        // Support running from either HMS or Project folder.
+        Path envPath = Path.of(".env");
+
+        if (!Files.exists(envPath)) {
+            envPath = Path.of("Project", ".env");
+        }
+
+        if (!Files.exists(envPath)) {
+            throw new IOException(
+                ".env file not found. Check your project folder."
+            );
+        }
+
+        for (String line : Files.readAllLines(envPath)) {
+
+            line = line.trim();
+
+            if (line.isEmpty() || line.startsWith("#")) {
+                continue;
+            }
+
+            int separator = line.indexOf('=');
+
+            if (separator <= 0) {
+                continue;
+            }
+
+            String key = line.substring(0, separator).trim();
+            String value = line.substring(separator + 1).trim();
+
+            // Allow optional surrounding quotes.
+            if (value.length() >= 2 &&
+                ((value.startsWith("\"") && value.endsWith("\"")) ||
+                 (value.startsWith("'") && value.endsWith("'")))) {
+
+                value = value.substring(1, value.length() - 1);
+            }
+
+            env.put(key, value);
+        }
+
+        return env;
+    }
+
+    private static String getConfig(
+            Map<String, String> env,
+            String key) {
+
+        // Actual OS environment variables take priority.
+        String value = System.getenv(key);
+
+        if (value == null || value.isBlank()) {
+            value = env.get(key);
+        }
+
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException(
+                "Missing database configuration: " + key
+            );
+        }
+
+        return value;
+    }
 
     public static Connection connect() {
 
-        Connection connection = null;
-
         try {
 
-            // DATABASE URL
-            String url =
-                    "jdbc:postgresql://localhost:5432/healthcare_system";
+            Map<String, String> env = loadEnvFile();
 
-            // USERNAME
-            String user = "postgres";
+            String url = getConfig(env, "DB_URL");
 
-            // PASSWORD
-            String password = "Kpopfan2$";
+            String user = getConfig(env, "DB_USER");
 
-            connection = DriverManager.getConnection(
+            String password = getConfig(env, "DB_PASSWORD");
+
+            Connection connection =
+                DriverManager.getConnection(
                     url,
                     user,
                     password
-            );
+                );
 
             System.out.println(
-                    "Database Connected Successfully!"
+                "Database Connected Successfully!"
             );
 
-        }
-        catch(Exception e) {
+            return connection;
 
-            e.printStackTrace();
         }
+        catch (Exception e) {
 
-        return connection;
+            System.err.println(
+                "Database connection failed: " + e.getMessage()
+            );
+
+            return null;
+        }
     }
 }
